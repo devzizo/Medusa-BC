@@ -18,11 +18,12 @@ describe("always-orderable category", () => {
     expect(isAlwaysOrderable({ itemCategoryCode: "مخدات", displayName: "مرتبة" })).toBe(false);
   });
 
-  it("is not drafted for zero or negative stock, but still for a blocked item; other categories still are", () => {
-    const on = { draftZeroInventory: true };
+  it("a grouped mattress is not drafted for zero or negative stock, but still when blocked; a one-size item and other categories still are", () => {
+    const on = { draftZeroInventory: true, grouped: true };
     expect(draftReason(mattress({ inventory: 0 }), on)).toBe(null);
     expect(draftReason(mattress({ inventory: -20 }), on)).toBe(null);
     expect(draftReason(mattress({ blocked: true }), on)).toBe("blocked");
+    expect(draftReason(mattress({ inventory: 0 }), { draftZeroInventory: true })).toBe("zero_inventory");
     expect(draftReason({ itemCategoryCode: "مخدات", inventory: 0 }, on)).toBe("zero_inventory");
   });
 
@@ -31,6 +32,17 @@ describe("always-orderable category", () => {
     expect(products[0].orderable).toBe(true);
     expect(products[0].variants.map((v) => v.sku)).toEqual(["IT08213-200*180"]);
     expect(products[0].blocked_variant_skus).toEqual(["IT08213-200*90"]);
+    expect(products[0].draft_reason).toBe(null);
+  });
+
+  it("an old one-size mattress item (no BC variants) maps as before: drafted at zero stock, no flags", () => {
+    const { products } = mapItems([mattress({ inventory: 0 })], [], "sar", { draftZeroInventory: true });
+    expect(products[0].draft_reason).toBe("zero_inventory");
+    expect("orderable" in products[0]).toBe(false);
+  });
+
+  it("a grouped mattress at zero stock maps with no draft reason", () => {
+    const { products } = mapItems([mattress({ inventory: 0 })], sizes, "sar", { draftZeroInventory: true });
     expect(products[0].draft_reason).toBe(null);
   });
 

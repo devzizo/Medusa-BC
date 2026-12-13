@@ -84,11 +84,13 @@ export const spreadItemStockToVariants = (stock, items, variants) => {
  */
 export const blockedOrderableSkus = (items, variants) => {
   const numberById = new Map(items.filter((item) => isAlwaysOrderable(item)).map((item) => [item.id, item.number]));
+  // Only a grouped item (it keeps at least one size BC does not block) has sizes to switch off
+  const grouped = new Set(variants.filter((variant) => variant.blocked !== true && variant.code).map((variant) => variant.itemId));
   const skus = new Set();
   for (const variant of variants) {
     if (variant.blocked !== true || !variant.code) continue;
     const number = numberById.get(variant.itemId);
-    if (number) skus.add(variantSku(number, variant.code));
+    if (number && grouped.has(variant.itemId)) skus.add(variantSku(number, variant.code));
   }
   return skus;
 };

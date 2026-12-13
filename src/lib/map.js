@@ -43,8 +43,8 @@ export const mapCategories = (categories) =>
     }));
 
 /**
- * BC item categories whose items are made to order (the owner, 2026-12-13: mattresses never read «sold out»). Such an item is
- * never drafted for having no stock, and its variants are orderable past zero stock (the Medusa backend writes allow_backorder
+ * BC item categories whose items are made to order (the owner, 2026-12-13: mattresses never read «sold out»). Such an item that has
+ * BC variants (the grouped product: one item, a size per variant) is never drafted for having no stock, and its variants are orderable past zero stock (the Medusa backend writes allow_backorder
  * true; a variant BC blocks is the exception, see mapItems). Matched on the item's own BC category code, never on its name.
  */
 export const ALWAYS_ORDERABLE_CATEGORIES = ["مراتب"];
@@ -53,13 +53,13 @@ export const isAlwaysOrderable = (item, codes = ALWAYS_ORDERABLE_CATEGORIES) => 
 /**
  * Why an item's product must be a draft, or null: blocked in BC (when
  * blocked items are imported at all), or no stock in BC when that option is
- * on (not for an always-orderable category). `inventory` is the item's total
+ * on (not for a grouped item of an always-orderable category: `grouped`, set by mapItems). `inventory` is the item's total
  * over every BC location; an item BC reports no figure for is never drafted
  * for stock.
  */
-export const draftReason = (item, { draftZeroInventory = false } = {}) => {
+export const draftReason = (item, { draftZeroInventory = false, grouped = false } = {}) => {
   if (item.blocked === true) return "blocked";
-  if (draftZeroInventory && !isAlwaysOrderable(item) && typeof item.inventory === "number" && item.inventory <= 0) return "zero_inventory";
+  if (draftZeroInventory && !(grouped && isAlwaysOrderable(item)) && typeof item.inventory === "number" && item.inventory <= 0) return "zero_inventory";
   return null;
 };
 
@@ -141,12 +141,13 @@ export const mapItems = (items, variants, currencyCode, options = {}) => {
           : [{ title: DEFAULT_OPTION.title, values: [DEFAULT_OPTION.value] }],
         variants: productVariants,
         category_handle: item.itemCategoryCode ? categoryHandle(item.itemCategoryCode) : null,
-        draft_reason: draftReason(item, options),
+        draft_reason: draftReason(item, { ...options, grouped: itemVariants.length > 0 }),
         // A made-to-order item (ALWAYS_ORDERABLE_CATEGORIES), and the SKUs of its variants BC blocks: those stay out of the variants
         // above, and items.js turns allow_backorder off on them so a blocked size reads «sold out» and cannot be ordered.
-        orderable: isAlwaysOrderable(item) || undefined,
+        // Only the grouped item: an old one-size-per-item mattress keeps the ordinary stock rules, so it is not republished as its own product.
+        orderable: (isAlwaysOrderable(item) && itemVariants.length > 0) || undefined,
         blocked_variant_skus:
-          isAlwaysOrderable(item) && blockedByItem.has(item.id) ? blockedByItem.get(item.id).map((code) => variantSku(item.number, code)) : undefined,
+          isAlwaysOrderable(item) && itemVariants.length > 0 && blockedByItem.has(item.id) ? blockedByItem.get(item.id).map((code) => variantSku(item.number, code)) : undefined,
         // BC's Unit Cost. Never goes into metadata (the store API returns it to everyone): items.js sends it to Medusa's admin-only /admin/product-costs.
         unit_cost: typeof item.unitCost === "number" && item.unitCost > 0 ? money(item.unitCost) : undefined,
         metadata: {
