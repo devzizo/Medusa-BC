@@ -48,6 +48,14 @@ describe("argumentError", () => {
     expect(argumentError(tool("get_status"), { x: 1 })).toBe("unknown argument x");
     expect(argumentError(tool("search_bc_items"), { q: 5 })).toBe("q must be a string");
   });
+  it("starts every sync button on the page", () => {
+    const start = TOOLS.find((t) => t.name === "start_sync");
+    expect(start.inputSchema.properties.kind.enum).toEqual(["items", "categories", "images", "inventory", "customers"]);
+    expect(start.call({ kind: "inventory" })).toEqual(["POST", "inventory/run", {}]);
+    const pic = TOOLS.find((t) => t.name === "transfer_item_picture");
+    expect(pic.call({ item_id: "a b" })).toEqual(["POST", "pictures/a%20b/transfer", {}]);
+  });
+
   it("never exposes posting an order to BC or writing pictures", () => {
     const names = TOOLS.map((t) => t.name);
     expect(names.some((n) => /post_order|sync_order|upload|picture_write|settings|save_mapping/.test(n))).toBe(false);

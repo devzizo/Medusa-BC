@@ -63,7 +63,7 @@ export const TOOLS = [
     name: "start_sync",
     title: "Start a sync",
     description:
-      "Starts one sync BC → Medusa in the background, exactly as the page's button does: items (products, prices, price lists), categories, images, inventory (mapped locations only) or customers. Only one sync runs at a time; follow it with list_runs. It writes to Medusa.",
+      "Starts one sync BC → Medusa in the background, exactly as the page's start buttons do — every sync button on the page: items («بدء المزامنة»: products, prices, price lists), categories («بدء مزامنة الفئات»), images («بدء نقل الصور»), inventory («بدء مزامنة المخزون», mapped locations only) or customers («بدء نقل العملاء»). Only one sync runs at a time; follow it with list_runs. It writes to Medusa.",
     inputSchema: {
       type: "object",
       properties: { kind: { type: "string", enum: SYNC_KINDS } },
@@ -145,6 +145,20 @@ export const TOOLS = [
     },
     annotations: readOnly,
     call: ({ item_id }) => ["GET", `pictures/${encodeURIComponent(item_id)}`],
+  },
+  {
+    name: "transfer_item_picture",
+    title: "Sync one item's picture now",
+    description:
+      "The page's «إظهارها في المتجر الآن» button: copies one BC item's picture onto its Medusa product now, without waiting for the images sync (and hides or shows the product per the saved option). Needs the product to exist (made by the items sync). Reads BC, writes to Medusa only.",
+    inputSchema: {
+      type: "object",
+      properties: { item_id: { type: "string" } },
+      required: ["item_id"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    call: ({ item_id }) => ["POST", `pictures/${encodeURIComponent(item_id)}/transfer`, {}],
   },
 ];
 

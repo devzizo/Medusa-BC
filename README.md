@@ -116,6 +116,7 @@ Worker sits behind Cloudflare Access, give `/mcp` its own Bypass policy: the tok
 | `list_orders` | Medusa orders with their BC state, 20 a page. |
 | `refresh_order_status` | Reads BC's state of a posted order onto its Medusa metadata. |
 | `search_bc_items`, `get_bc_item` | BC items, their picture and their Medusa product. |
+| `transfer_item_picture` | One item's picture onto its Medusa product now (the page's «إظهارها في المتجر الآن»). |
 
 Not exposed on purpose: posting an order to BC (manual by the owner's decision), writing pictures into BC,
 changing settings or mappings. Each tool calls the same `/api/middleware` route as the page.
