@@ -79,6 +79,9 @@ It replaces the in-Medusa plugin `@hoven/medusa-bc` (repo `devzizo/essentials-st
 18. **Marketing Text is not on API v2.0 items** (PR #8 assumed it and wrote 0 descriptions in production): read it
     from the published page (`marketing_text_service`), columns detected, Entity Text rows of other tables or
     scenarios dropped. Never clear or overwrite a description the team changed.
+19. **The MCP server (`/mcp`, `src/mcp.js`) only wraps `/api/middleware` routes** and is off without `MCP_TOKEN`.
+    `post_order_to_bc` posts one named order (the owner's decision, 2026-12-13). Never add bulk order posting,
+    another tool that writes into BC, or one that changes settings or mappings without the owner asking for it.
 
 ## How to verify (before any deploy)
 

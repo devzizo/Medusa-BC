@@ -98,7 +98,33 @@ Secrets can also be set with `npx wrangler secret put <NAME>`. Never commit any 
 
 Locally, copy `.dev.vars.example` to `.dev.vars` (git-ignored).
 
-### Deploy
+### MCP server
+
+`POST /mcp` is an MCP server (Streamable HTTP, stateless, JSON responses; `src/mcp.js`) so an AI client can read
+the middleware and start its syncs. It is **off until the `MCP_TOKEN` secret is set**
+(`npx wrangler secret put MCP_TOKEN`), and every request then needs `Authorization: Bearer <MCP_TOKEN>`. If the
+Worker sits behind Cloudflare Access, give `/mcp` its own Bypass policy: the token is its lock.
+
+| Tool | Does |
+|---|---|
+| `get_status` | Settings set/missing (never values), company, saved options. |
+| `check_connection` | `bc`, `medusa` or `marketing_text`, live; writes nothing. |
+| `list_runs` | Last 10 runs of a sync, with counts and the first 30 notes. |
+| `start_sync` | Starts `items`, `categories`, `images`, `inventory` or `customers` (writes to Medusa). |
+| `get_mappings` | `locations`, `payments` or `shipping`, both sides' live lists. |
+| `list_price_lists` | BC sales price lists and why one cannot be imported. |
+| `list_orders` | Medusa orders with their BC state, 20 a page. |
+| `post_order_to_bc` | Posts **one** named order to BC (the orders page's «Sync»), only when asked. |
+| `refresh_order_status` | Reads BC's state of a posted order onto its Medusa metadata. |
+| `search_bc_items`, `get_bc_item` | BC items, their picture and their Medusa product. |
+| `transfer_item_picture` | One item's picture onto its Medusa product now (the page's «إظهارها في المتجر الآن»). |
+
+Not exposed on purpose: posting orders in bulk, writing pictures into BC,
+changing settings or mappings. Each tool calls the same `/api/middleware` route as the page.
+
+Claude Code: `claude mcp add --transport http medusa-bc https://medusa-bc.dev-zizo.workers.dev/mcp --header "Authorization: Bearer <MCP_TOKEN>"`.
+
+## Deploy
 
 ```bash
 npx wrangler deploy
