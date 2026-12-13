@@ -7,6 +7,7 @@ import { medusaClient } from "./lib/medusa.js";
 import { checkBusinessCentral, checkMedusa, describeSettings, isAuthorized } from "./config.js";
 import { DEFAULT_INVENTORY_SERVICE } from "./sync/inventory.js";
 import { postOrder, refreshOrder } from "./sync/orders.js";
+import { draftBlockedItems } from "./sync/blocked.js";
 import { checkMarketingTextService, DEFAULT_ITEM_CARD_SERVICE, DEFAULT_MARKETING_TEXT_SERVICE, DEFAULT_ITEM_REFERENCE_SERVICE, DEFAULT_PRICE_LIST_LINE_SERVICE, DEFAULT_PRICE_LIST_SERVICE } from "./sync/items.js";
 
 // The middleware API behind the admin page. Everything the page saves lives
@@ -19,6 +20,7 @@ import { checkMarketingTextService, DEFAULT_ITEM_CARD_SERVICE, DEFAULT_MARKETING
 //   POST /api/middleware/settings               posting groups and price list service names
 //   GET  /api/middleware/price-lists              BC's sales price lists, and which can be imported
 //   GET  /api/middleware/orders?offset=           Medusa orders, newest first, with what was posted to BC
+//   POST /api/middleware/items/draft-blocked     every item Blocked in BC: its Medusa product to draft, now
 //   POST /api/middleware/orders/:id/sync          post one order to BC as a sales order (by hand)
 //   POST /api/middleware/orders/:id/refresh       read BC's state of a posted order, write it on the Medusa order
 //   GET  /api/middleware/mappings/{locations,payments,shipping}
@@ -310,6 +312,13 @@ export async function middlewareApi(request, env, pathname) {
       return summary.failed ? fail(notes[0]?.message || "تعذّر نقل الصورة.", 502) : json({ summary, notes });
     }
     return fail("Not found", 404);
+  }
+
+  if (pathname === "/api/middleware/items/draft-blocked" && method === "POST") {
+    const saved = await db.getSettings();
+    if (!saved.company_id) return fail("Choose a Business Central company in Settings first.", 409);
+    const result = await draftBlockedItems({ bc: bcCredentials(env), medusa: medusaClient(env), companyId: saved.company_id }).catch((error) => ({ error: errorMessage(error) }));
+    return result.error ? fail(result.error, 502) : json(result);
   }
 
   const sync = pathname.match(/^\/api\/middleware\/(items|categories|images|inventory|customers)\/(runs|run)$/);

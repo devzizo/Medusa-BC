@@ -239,9 +239,11 @@
           </p>
           <div class="row" style="margin-top:12px">
             <button data-run="items" data-testid="run-items">بدء المزامنة</button>
+            <button id="draft-blocked" class="ghost" data-testid="draft-blocked">إخفاء الأصناف المحظورة (Blocked)</button>
             <span class="notice" data-notice="items"></span>
           </div>
           <div class="result" data-result="items" data-testid="result-items"></div>
+          <div class="result" id="result-draft-blocked" data-testid="result-draft-blocked"></div>
         </div>
         <div class="panel">
           <h2>السجل</h2>
@@ -1090,6 +1092,30 @@
     });
 
     // Reads the Marketing Text page as the item sync would (nothing is written) and says whether it can feed the descriptions.
+    // Every item Blocked in BC: its product to draft now, without a full item sync
+    $("draft-blocked").addEventListener("click", async () => {
+      const box = $("result-draft-blocked");
+      $("draft-blocked").disabled = true;
+      box.className = "result";
+      box.innerHTML = `<p class="notice">جارٍ قراءة الأصناف المحظورة من BC…</p>`;
+      try {
+        const r = await api("items/draft-blocked", {});
+        show(box, true, `
+          <p><strong>${r.drafted ? `تحوّل ${r.drafted} منتج إلى draft` : "لا يوجد منتج منشور لصنف محظور"}</strong></p>
+          <table class="summary" data-testid="draft-blocked-report">
+            <tr><td>أصناف محظورة في BC</td><td>${r.bc_blocked}</td></tr>
+            <tr><td>تحوّلت الآن إلى draft</td><td>${r.drafted}</td></tr>
+            <tr><td>كانت draft من قبل</td><td>${r.already_draft}</td></tr>
+            <tr><td>ليس لها منتج في Medusa</td><td>${r.not_in_medusa}</td></tr>
+          </table>
+          ${r.products.length ? `<ul>${r.products.map((p) => `<li><span class="mono">${escape(p.number)}</span> — ${escape(p.title)}</li>`).join("")}</ul>` : ""}`);
+      } catch (error) {
+        show(box, false, escape(error.message));
+      } finally {
+        $("draft-blocked").disabled = false;
+      }
+    });
+
     $("check-marketing").addEventListener("click", async () => {
       const box = $("result-marketing");
       $("check-marketing").disabled = true;

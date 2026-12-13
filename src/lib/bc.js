@@ -157,7 +157,7 @@ export async function bcGetAll(credentials, path, options = {}) {
 }
 
 const label = (row) => row.displayName || row.name || "";
-const companyPath = (companyId) => `/companies(${encodeURIComponent(companyId)})`;
+export const companyPath = (companyId) => `/companies(${encodeURIComponent(companyId)})`;
 
 export const listBcCompanies = async (credentials, options) =>
   (await bcGetAll(credentials, "/companies", options)).map((c) => ({ id: c.id, name: c.name, displayName: label(c) || c.name }));
