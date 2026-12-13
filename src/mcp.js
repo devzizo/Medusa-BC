@@ -75,6 +75,15 @@ export const TOOLS = [
     call: ({ kind }) => ["POST", `${kind}/run`, {}],
   },
   {
+    name: "draft_blocked_items",
+    title: "Hide blocked items",
+    description:
+      "The page's «إخفاء الأصناف المحظورة» button: every item marked Blocked in BC has its Medusa product changed to draft now, without a full item sync. Only hides; never publishes or deletes. Returns counts and the products changed.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    call: () => ["POST", "items/draft-blocked", {}],
+  },
+  {
     name: "get_mappings",
     title: "Mappings",
     description: "One mapping as saved, with both sides' live lists: Medusa stock locations ↔ BC locations, payment providers ↔ BC payment methods, or shipping options ↔ BC shipping agents.",

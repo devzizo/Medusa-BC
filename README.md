@@ -111,6 +111,7 @@ Worker sits behind Cloudflare Access, give `/mcp` its own Bypass policy: the tok
 | `check_connection` | `bc`, `medusa` or `marketing_text`, live; writes nothing. |
 | `list_runs` | Last 10 runs of a sync, with counts and the first 30 notes. |
 | `start_sync` | Starts `items`, `categories`, `images`, `inventory` or `customers` (writes to Medusa). |
+| `draft_blocked_items` | Every item Blocked in BC: its product to draft now (the page button «إخفاء الأصناف المحظورة»). |
 | `get_mappings` | `locations`, `payments` or `shipping`, both sides' live lists. |
 | `list_price_lists` | BC sales price lists and why one cannot be imported. |
 | `list_orders` | Medusa orders with their BC state, 20 a page. |

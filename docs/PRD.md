@@ -140,6 +140,7 @@ list pages over OData.
 | Handles | `slug(code)` = lower-case, non `[a-z0-9]` → `-`. **When the slug changes the code (Arabic, spaces, symbols) append the first 8 hex of sha256(code)**, or Arabic codes all collapse to one handle (`bc-cat-x` "already exists" was a real failure). |
 | Ownership | The middleware updates only products whose handle is `productHandle(metadata.bc_item_number)`. A SKU already used by another product → item skipped and reported, never overwritten. |
 | Not in BC → draft | BC is the origin: **every** Medusa product whose **handle** matches no BC item becomes a draft (owner's decision, 2026-10-29), whoever created it. Only the handle counts, not SKUs. Drafts are left alone. An empty BC item list changes nothing. Pages through `/admin/products` ordered by `id` (many products share a `created_at`, and a tie reorders between pages). |
+| Hide blocked items | Button beside *Start sync* (`POST items/draft-blocked`): reads every item with Blocked = true from BC and sets its product (by handle) to draft at once. Only hides: drafts, products with no BC item, and everything else are left alone. Answers in one request. |
 | Options (Settings) | **Blocked items not imported** (default on; off = imported as drafts). **Zero stock in BC → draft** (default on): the item's `inventory` from API v2.0, the total over all BC locations; an item with no figure is never drafted for stock. With *Publish synced items* on, every synced item that is not drafted by these options is set to published on each run (including one that comes back in stock); off, publishing stays the admin's call. |
 | Price lists | Chosen in **Settings** (`price_lists`): `""` = every active sales list, or a JSON array of codes; a list not chosen counts as not offered (an existing one becomes draft). Only Status Active, Price Type Sale. Lists VAT-inclusive for another VAT Bus. Posting Group are skipped. Lines: skip Discount amount type, other units of measure, items/variants not imported. Blank variant code = all variants. Minimum Quantity > 1 → `min_quantity`. Date `0001-01-01` = none. Matched by `metadata.bc_price_list_code`; a list BC no longer offers → draft. |
 | Idempotent | Re-running updates, never duplicates. Variant ids are kept (orders reference them). |
@@ -289,9 +290,9 @@ By hand only: the Orders tab lists Medusa orders (20 a page, newest first, filte
 ### 6.6 MCP server — `src/mcp.js`
 
 `POST /mcp`: MCP over Streamable HTTP, stateless, JSON responses (protocol 2025-06-18, also 2025-03-26 and
-2024-11-05). Off without the `MCP_TOKEN` secret (503); a wrong or missing bearer is 401; GET is 405. Twelve tools, each
+2024-11-05). Off without the `MCP_TOKEN` secret (503); a wrong or missing bearer is 401; GET is 405. Thirteen tools, each
 a thin call to an existing `/api/middleware` route (so no logic of its own): status, connection checks (BC, Medusa,
-Marketing Text), sync history and start, mappings, price lists, orders, posting one named order to BC and refreshing a posted order's BC state, BC
+Marketing Text), sync history and start, drafting the products of items Blocked in BC, mappings, price lists, orders, posting one named order to BC and refreshing a posted order's BC state, BC
 item search, and syncing one item's picture now. Read tools carry `readOnlyHint`. Never exposed: posting orders in bulk, writing pictures into BC,
 settings or mapping changes.
 
