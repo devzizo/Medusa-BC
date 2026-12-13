@@ -453,13 +453,15 @@ export async function updateProduct(ctx, medusa, product, current, categoryId, s
   const text = descriptionUpdate(product, current);
   if (text.kept) ctx.summary.descriptions_kept++;
   else if (text.description !== undefined) ctx.summary.descriptions_written++;
+  // A product the team curated (metadata.bc_curated: a clean title, a line of its own, a placement) keeps them: the sync
+  // writes neither its title nor its subtitle nor its categories, only the BC data (price, stock, status, description rules).
+  const curated = current.metadata?.bc_curated === true;
   await medusa.post(`/admin/products/${current.id}`, {
-    title: product.title,
-    subtitle: product.subtitle ?? null,
+    ...(curated ? {} : { title: product.title, subtitle: product.subtitle ?? null }),
     ...(product.hs_code ? { hs_code: product.hs_code } : {}),
     metadata: text.metadata,
     ...(text.description !== undefined ? { description: text.description } : {}),
-    ...(categoryId ? { categories: [{ id: categoryId }] } : {}),
+    ...(categoryId && !curated ? { categories: [{ id: categoryId }] } : {}),
     // See syncedStatus: undefined leaves the admin's status as it is.
     ...(status && status !== current.status ? { status } : {}),
   });
@@ -471,9 +473,17 @@ export async function updateProduct(ctx, medusa, product, current, categoryId, s
       title: variant.title,
       ...(variant.barcode ? { barcode: variant.barcode } : {}),
       ...(variant.hs_code ? { hs_code: variant.hs_code } : {}),
+      // A made-to-order item (mattress): every size BC has is orderable past zero stock (the backend sets it on new variants too;
+      // writing it here undoes the «off» a size got while BC had it blocked)
+      ...(product.orderable ? { allow_backorder: true } : {}),
       metadata: variant.metadata,
       prices: variant.prices,
     });
+  }
+  // A size BC blocks cannot be ordered: not orderable past zero, and its stock is 0 (sync/inventory.js), so it reads «sold out»
+  const blockedSkus = new Set(product.blocked_variant_skus ?? []);
+  for (const variant of current.variants.filter((v) => blockedSkus.has(v.sku))) {
+    await medusa.post(`/admin/products/${current.id}/variants/${variant.id}`, { allow_backorder: false });
   }
   const added = product.variants.filter((variant) => !idBySku.has(variant.sku));
   if (!added.length) return;

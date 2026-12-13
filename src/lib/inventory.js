@@ -1,4 +1,4 @@
-import { variantSku } from "./map.js";
+import { isAlwaysOrderable, variantSku } from "./map.js";
 
 // Pure inventory arithmetic for the stock sync, ported from the in-Medusa
 // plugin. No I/O, so it is unit-tested on its own (test/inventory.test.js).
@@ -75,6 +75,22 @@ export const spreadItemStockToVariants = (stock, items, variants) => {
     spread[variantSku(number, variant.code)] = { ...stock[variantSku(number)] };
   }
   return spread;
+};
+
+/**
+ * The SKUs of the blocked variants of an always-orderable item (a mattress). They carry no stock figure (the spread above skips
+ * them), so writing them with none puts their stock at 0: with allow_backorder off (items.js) the size reads «sold out» and
+ * cannot be ordered, which keeps an order for a blocked BC variant from ever being pushed to BC.
+ */
+export const blockedOrderableSkus = (items, variants) => {
+  const numberById = new Map(items.filter((item) => isAlwaysOrderable(item)).map((item) => [item.id, item.number]));
+  const skus = new Set();
+  for (const variant of variants) {
+    if (variant.blocked !== true || !variant.code) continue;
+    const number = numberById.get(variant.itemId);
+    if (number) skus.add(variantSku(number, variant.code));
+  }
+  return skus;
 };
 
 /** Every SKU BC has for its non-blocked items: the item's own, and one per non-blocked variant. */

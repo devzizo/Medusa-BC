@@ -1,6 +1,6 @@
 import { bcCredentials, listBcItems, listBcItemVariants, listBcODataRows } from "../lib/bc.js";
 import { makeBudget, medusaClient } from "../lib/medusa.js";
-import { bcSkus, detectLedgerFields, ledgerQuery, roundQuantity, spreadItemStockToVariants, sumInventory } from "../lib/inventory.js";
+import { bcSkus, blockedOrderableSkus, detectLedgerFields, ledgerQuery, roundQuantity, spreadItemStockToVariants, sumInventory } from "../lib/inventory.js";
 
 // The stock sync, BC → Medusa. For every Medusa variant whose SKU BC has,
 // and every Medusa stock location mapped to a BC location, the stocked
@@ -82,7 +82,9 @@ async function read({ ctx, medusa, bc, budget }) {
     if (!fields.variant) stock = spreadItemStockToVariants(stock, items, variants);
   }
 
-  ctx.putWork("sku", skus.map((sku) => ({ key: sku, payload: stock[sku] ?? {} })));
+  // A blocked variant of a made-to-order item is written with no stock (0): it reads «sold out» and is not orderable
+  const blocked = [...blockedOrderableSkus(items, variants)].filter((sku) => !skus.includes(sku));
+  ctx.putWork("sku", [...skus, ...blocked].map((sku) => ({ key: sku, payload: stock[sku] ?? {} })));
   state.locations = locations;
   Object.assign(summary, {
     locations: locations.length,

@@ -43,14 +43,23 @@ export const mapCategories = (categories) =>
     }));
 
 /**
+ * BC item categories whose items are made to order (the owner, 2026-12-13: mattresses never read «sold out»). Such an item is
+ * never drafted for having no stock, and its variants are orderable past zero stock (the Medusa backend writes allow_backorder
+ * true; a variant BC blocks is the exception, see mapItems). Matched on the item's own BC category code, never on its name.
+ */
+export const ALWAYS_ORDERABLE_CATEGORIES = ["مراتب"];
+export const isAlwaysOrderable = (item, codes = ALWAYS_ORDERABLE_CATEGORIES) => codes.includes(item.itemCategoryCode);
+
+/**
  * Why an item's product must be a draft, or null: blocked in BC (when
  * blocked items are imported at all), or no stock in BC when that option is
- * on. `inventory` is the item's total over every BC location; an item BC
- * reports no figure for is never drafted for stock.
+ * on (not for an always-orderable category). `inventory` is the item's total
+ * over every BC location; an item BC reports no figure for is never drafted
+ * for stock.
  */
 export const draftReason = (item, { draftZeroInventory = false } = {}) => {
   if (item.blocked === true) return "blocked";
-  if (draftZeroInventory && typeof item.inventory === "number" && item.inventory <= 0) return "zero_inventory";
+  if (draftZeroInventory && !isAlwaysOrderable(item) && typeof item.inventory === "number" && item.inventory <= 0) return "zero_inventory";
   return null;
 };
 
@@ -65,8 +74,12 @@ export const mapItems = (items, variants, currencyCode, options = {}) => {
   const hsCodes = options.hsCodes ?? new Map();
   const issues = [];
   const variantsByItem = new Map();
+  const blockedByItem = new Map();
   for (const variant of variants) {
-    if (variant.blocked === true) continue;
+    if (variant.blocked === true) {
+      if (variant.code) blockedByItem.set(variant.itemId, [...(blockedByItem.get(variant.itemId) ?? []), variant.code]);
+      continue;
+    }
     const list = variantsByItem.get(variant.itemId) ?? [];
     list.push(variant);
     variantsByItem.set(variant.itemId, list);
@@ -129,6 +142,11 @@ export const mapItems = (items, variants, currencyCode, options = {}) => {
         variants: productVariants,
         category_handle: item.itemCategoryCode ? categoryHandle(item.itemCategoryCode) : null,
         draft_reason: draftReason(item, options),
+        // A made-to-order item (ALWAYS_ORDERABLE_CATEGORIES), and the SKUs of its variants BC blocks: those stay out of the variants
+        // above, and items.js turns allow_backorder off on them so a blocked size reads «sold out» and cannot be ordered.
+        orderable: isAlwaysOrderable(item) || undefined,
+        blocked_variant_skus:
+          isAlwaysOrderable(item) && blockedByItem.has(item.id) ? blockedByItem.get(item.id).map((code) => variantSku(item.number, code)) : undefined,
         // BC's Unit Cost. Never goes into metadata (the store API returns it to everyone): items.js sends it to Medusa's admin-only /admin/product-costs.
         unit_cost: typeof item.unitCost === "number" && item.unitCost > 0 ? money(item.unitCost) : undefined,
         metadata: {
