@@ -289,10 +289,10 @@ By hand only: the Orders tab lists Medusa orders (20 a page, newest first, filte
 ### 6.6 MCP server — `src/mcp.js`
 
 `POST /mcp`: MCP over Streamable HTTP, stateless, JSON responses (protocol 2025-06-18, also 2025-03-26 and
-2024-11-05). Off without the `MCP_TOKEN` secret (503); a wrong or missing bearer is 401; GET is 405. Eleven tools, each
+2024-11-05). Off without the `MCP_TOKEN` secret (503); a wrong or missing bearer is 401; GET is 405. Twelve tools, each
 a thin call to an existing `/api/middleware` route (so no logic of its own): status, connection checks (BC, Medusa,
-Marketing Text), sync history and start, mappings, price lists, orders and refreshing a posted order's BC state, BC
-item search, and syncing one item's picture now. Read tools carry `readOnlyHint`. Never exposed: posting an order to BC, writing pictures into BC,
+Marketing Text), sync history and start, mappings, price lists, orders, posting one named order to BC and refreshing a posted order's BC state, BC
+item search, and syncing one item's picture now. Read tools carry `readOnlyHint`. Never exposed: posting orders in bulk, writing pictures into BC,
 settings or mapping changes.
 
 ## 7. Integration details

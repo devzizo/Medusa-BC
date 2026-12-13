@@ -56,8 +56,15 @@ describe("argumentError", () => {
     expect(pic.call({ item_id: "a b" })).toEqual(["POST", "pictures/a%20b/transfer", {}]);
   });
 
-  it("never exposes posting an order to BC or writing pictures", () => {
+  it("posts one named order, never in bulk", () => {
+    const post = TOOLS.find((t) => t.name === "post_order_to_bc");
+    expect(post.inputSchema.required).toEqual(["order_id"]);
+    expect(post.annotations.destructiveHint).toBe(true);
+    expect(post.call({ order_id: "order_1" })).toEqual(["POST", "orders/order_1/sync", {}]);
+  });
+
+  it("never exposes bulk order posting, picture writing or settings", () => {
     const names = TOOLS.map((t) => t.name);
-    expect(names.some((n) => /post_order|sync_order|upload|picture_write|settings|save_mapping/.test(n))).toBe(false);
+    expect(names.some((n) => /post_orders|sync_orders|bulk|upload|picture_write|settings|save_mapping/.test(n))).toBe(false);
   });
 });

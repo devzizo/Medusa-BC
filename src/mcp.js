@@ -6,8 +6,9 @@ import { middlewareApi } from "./api.js";
 // sees the same settings, mappings and runs, and adds no logic of its own.
 //
 // Locked unless the MCP_TOKEN secret is set: then each request must carry
-// "Authorization: Bearer <MCP_TOKEN>". Left out on purpose: posting an order to
-// BC (manual by the owner's decision), writing pictures into BC, and changing
+// "Authorization: Bearer <MCP_TOKEN>". Orders go to BC one at a time, only when
+// asked (post_order_to_bc, like the page's button). Left out on purpose:
+// writing pictures into BC, and changing
 // settings or mappings — those stay on the page.
 
 const PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
@@ -105,6 +106,20 @@ export const TOOLS = [
     },
     annotations: readOnly,
     call: ({ offset = 0 }) => ["GET", `orders?offset=${Math.max(0, Math.floor(Number(offset) || 0))}`],
+  },
+  {
+    name: "post_order_to_bc",
+    title: "Post one order to BC",
+    description:
+      "The orders page's «Sync» button for ONE order: creates it in BC as a sales order (or retries a failed one; an order already in BC is not posted twice). Creates a real record in BC, so call it only when the user names this order and asks for it to be posted now; never for several orders in one go.",
+    inputSchema: {
+      type: "object",
+      properties: { order_id: { type: "string", description: "Medusa order id (order_…)" } },
+      required: ["order_id"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
+    call: ({ order_id }) => ["POST", `orders/${encodeURIComponent(order_id)}/sync`, {}],
   },
   {
     name: "refresh_order_status",
@@ -225,7 +240,7 @@ async function handleMessage(env, origin, message) {
         capabilities: { tools: { listChanged: false } },
         serverInfo: { name: "medusa-bc", title: "Medusa-BC middleware", version: "1.0.0" },
         instructions:
-          "Hoven's middleware between Business Central (the source of truth) and Medusa. Read with get_status, list_runs and the other read tools; start_sync writes to Medusa, one sync at a time. Orders are posted to BC by hand on the page only.",
+          "Hoven's middleware between Business Central (the source of truth) and Medusa. Read with get_status, list_runs and the other read tools; start_sync writes to Medusa, one sync at a time. post_order_to_bc posts one named order to BC, only when the user asks for that order.",
       });
     }
     case "ping":

@@ -80,8 +80,8 @@ It replaces the in-Medusa plugin `@hoven/medusa-bc` (repo `devzizo/essentials-st
     from the published page (`marketing_text_service`), columns detected, Entity Text rows of other tables or
     scenarios dropped. Never clear or overwrite a description the team changed.
 19. **The MCP server (`/mcp`, `src/mcp.js`) only wraps `/api/middleware` routes** and is off without `MCP_TOKEN`.
-    Never add a tool that posts an order to BC, writes into BC, or changes settings or mappings without the owner
-    asking for it.
+    `post_order_to_bc` posts one named order (the owner's decision, 2026-12-13). Never add bulk order posting,
+    another tool that writes into BC, or one that changes settings or mappings without the owner asking for it.
 
 ## How to verify (before any deploy)
 

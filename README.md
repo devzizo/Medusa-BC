@@ -114,11 +114,12 @@ Worker sits behind Cloudflare Access, give `/mcp` its own Bypass policy: the tok
 | `get_mappings` | `locations`, `payments` or `shipping`, both sides' live lists. |
 | `list_price_lists` | BC sales price lists and why one cannot be imported. |
 | `list_orders` | Medusa orders with their BC state, 20 a page. |
+| `post_order_to_bc` | Posts **one** named order to BC (the orders page's «Sync»), only when asked. |
 | `refresh_order_status` | Reads BC's state of a posted order onto its Medusa metadata. |
 | `search_bc_items`, `get_bc_item` | BC items, their picture and their Medusa product. |
 | `transfer_item_picture` | One item's picture onto its Medusa product now (the page's «إظهارها في المتجر الآن»). |
 
-Not exposed on purpose: posting an order to BC (manual by the owner's decision), writing pictures into BC,
+Not exposed on purpose: posting orders in bulk, writing pictures into BC,
 changing settings or mappings. Each tool calls the same `/api/middleware` route as the page.
 
 Claude Code: `claude mcp add --transport http medusa-bc https://medusa-bc.dev-zizo.workers.dev/mcp --header "Authorization: Bearer <MCP_TOKEN>"`.
